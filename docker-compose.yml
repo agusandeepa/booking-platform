@@ -1,0 +1,21 @@
+
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: booking-platform-api
+    ports:
+      - '3000:3000'
+    volumes:
+      - sqlite-data:/app/database
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - REFRESH_TOKEN_SECRET=prod_refresh_secret_key_123!
+      - REFRESH_TOKEN_EXPIRES_IN=7d
+    restart: always
+
+volumes:
+  sqlite-data:

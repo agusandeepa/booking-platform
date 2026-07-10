@@ -18,7 +18,7 @@ import { Booking } from './bookings/entities/booking.entity';
         type: 'better-sqlite3',
         database: config.get<string>('DB_DATABASE', 'booking_platform.sqlite'),
         entities: [User, Service, Booking],
-        synchronize: false,
+        synchronize: true,
       } as any),
     }),
     AuthModule,

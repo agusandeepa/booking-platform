@@ -20,6 +20,9 @@ export class User {
   @Column({ nullable: true })
   name!: string;
 
+  @Column({ nullable: true, type: 'text' })
+  hashedRefreshToken!: string | null;
+
   @CreateDateColumn()
   createdAt!: Date;
 
