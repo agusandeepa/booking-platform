@@ -10,6 +10,7 @@ import { Booking } from './entities/booking.entity';
 import { Service } from '../catalog/entities/service.entity';
 import { CreateBookingDto } from './dto/create-booking.dto';
 import { UpdateBookingStatusDto } from './dto/update-booking-status.dto';
+import { QueryBookingDto } from './dto/query-booking.dto';
 import { BookingStatus } from './enums/booking-status.enum';
 
 @Injectable()
@@ -61,12 +62,39 @@ export class BookingsService {
     return this.bookingRepository.save(booking);
   }
 
-  async findAll(status?: BookingStatus): Promise<Booking[]> {
-    return this.bookingRepository.find({
-      where: status ? { status } : {},
-      relations: { service: true },
-      order: { createdAt: 'DESC' },
-    });
+  async findAll(query: QueryBookingDto) {
+    const { page = 1, limit = 10, search, status } = query;
+
+    const qb = this.bookingRepository
+      .createQueryBuilder('booking')
+      .leftJoinAndSelect('booking.service', 'service');
+
+    if (status) {
+      qb.andWhere('booking.status = :status', { status });
+    }
+
+    if (search) {
+      qb.andWhere(
+        '(booking.customerName LIKE :search OR booking.customerEmail LIKE :search)',
+        { search: `%${search}%` },
+      );
+    }
+
+    qb.orderBy('booking.createdAt', 'DESC')
+      .skip((page - 1) * limit)
+      .take(limit);
+
+    const [data, total] = await qb.getManyAndCount();
+
+    return {
+      data,
+      meta: {
+        total,
+        page: Number(page),
+        limit: Number(limit),
+        totalPages: Math.ceil(total / limit),
+      },
+    };
   }
 
   async findOne(id: string): Promise<Booking> {

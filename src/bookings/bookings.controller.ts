@@ -8,12 +8,12 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { BookingsService } from './bookings.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
 import { UpdateBookingStatusDto } from './dto/update-booking-status.dto';
-import { BookingStatus } from './enums/booking-status.enum';
+import { QueryBookingDto } from './dto/query-booking.dto';
 
 @ApiTags('Bookings')
 @Controller('bookings')
@@ -26,13 +26,12 @@ export class BookingsController {
     return this.bookingsService.create(dto);
   }
 
-  // Protected: staff/admin only
+  // Protected: staff/admin only. Supports pagination, search, status filter
   @Get()
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiQuery({ name: 'status', enum: BookingStatus, required: false })
-  findAll(@Query('status') status?: BookingStatus) {
-    return this.bookingsService.findAll(status);
+  findAll(@Query() query: QueryBookingDto) {
+    return this.bookingsService.findAll(query);
   }
 
   // Protected: staff/admin only
