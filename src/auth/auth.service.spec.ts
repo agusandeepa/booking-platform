@@ -1,23 +1,35 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
 import { ConflictException, UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { User } from './entities/user.entity';
 
 describe('AuthService', () => {
   let service: AuthService;
-  let userRepository: { findOne: jest.Mock; create: jest.Mock; save: jest.Mock };
-  let jwtService: { sign: jest.Mock };
+  let userRepository: {
+    findOne: jest.Mock;
+    create: jest.Mock;
+    save: jest.Mock;
+    update: jest.Mock;
+  };
+  let jwtService: { sign: jest.Mock; verify: jest.Mock };
+  let configService: { get: jest.Mock };
 
   beforeEach(async () => {
     userRepository = {
       findOne: jest.fn(),
       create: jest.fn(),
       save: jest.fn(),
+      update: jest.fn(),
     };
     jwtService = {
       sign: jest.fn().mockReturnValue('mock-jwt-token'),
+      verify: jest.fn(),
+    };
+    configService = {
+      get: jest.fn((key: string, defaultValue?: unknown) => defaultValue),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -25,6 +37,7 @@ describe('AuthService', () => {
         AuthService,
         { provide: getRepositoryToken(User), useValue: userRepository },
         { provide: JwtService, useValue: jwtService },
+        { provide: ConfigService, useValue: configService },
       ],
     }).compile();
 
@@ -56,6 +69,7 @@ describe('AuthService', () => {
         email: 'new@test.com',
         password: 'hashedpassword',
       });
+      userRepository.update.mockResolvedValue(undefined);
 
       const result = await service.register({
         email: 'new@test.com',
@@ -86,6 +100,24 @@ describe('AuthService', () => {
       await expect(
         service.login({ email: 'test@test.com', password: 'wrongpassword' }),
       ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('should return an access token and refresh token on valid login', async () => {
+      const hashedPassword = await require('bcrypt').hash('correctpassword', 10);
+      userRepository.findOne.mockResolvedValue({
+        id: '1',
+        email: 'test@test.com',
+        password: hashedPassword,
+      });
+      userRepository.update.mockResolvedValue(undefined);
+
+      const result = await service.login({
+        email: 'test@test.com',
+        password: 'correctpassword',
+      });
+
+      expect(result.accessToken).toBe('mock-jwt-token');
+      expect(result.refreshToken).toBe('mock-jwt-token');
     });
   });
 });
